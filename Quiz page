@@ -1,0 +1,452 @@
+import java.awt.*;
+import java.util.*;
+import javax.swing.*;
+import javax.swing.Timer;
+
+public class TutoringApp extends JFrame {
+
+    private JLabel nameLabel, gradeLabel;
+    private JPanel quizPanel, categoryPanel, profilePanel, scorePanel;
+    private CardLayout quizLayout;
+    private Map<String, Integer> scores = new HashMap<>();
+    private Map<String, Integer> attempts = new HashMap<>();
+    private String learnerName = "Inam Klaas";
+    private String grade = "12";
+
+    // progress bars
+    private Map<String, JProgressBar> progressBars = new HashMap<>();
+
+    // all questions
+    private Map<String, Map<Integer, String[][]>> questions = new HashMap<>();
+
+    // store score for each quiz
+    private Map<String, Map<Integer, Integer>> quizScores = new HashMap<>();
+
+    public TutoringApp() {
+        setTitle("Tutoring App - Quizzes (Learner Mode)");
+        setSize(1000, 600);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        initQuestions();
+
+        // ---------- LEFT SIDEBAR ----------
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setPreferredSize(new Dimension(280, getHeight()));
+
+        // Learner Profile Panel
+        profilePanel = new JPanel();
+        profilePanel.setLayout(new BoxLayout(profilePanel, BoxLayout.Y_AXIS));
+        profilePanel.setBorder(BorderFactory.createTitledBorder("Learner Profile"));
+
+        Icon defaultUserIcon = UIManager.getIcon("OptionPane.informationIcon");
+        JLabel userIcon = new JLabel(defaultUserIcon);
+        userIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        profilePanel.add(userIcon);
+        profilePanel.add(Box.createRigidArea(new Dimension(0, 20)));
+
+        nameLabel = new JLabel("Name: " + learnerName);
+        gradeLabel = new JLabel("Grade: " + grade);
+        nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        gradeLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        profilePanel.add(nameLabel);
+        profilePanel.add(gradeLabel);
+
+        JButton viewProfileBtn = new JButton("View Profile");
+        viewProfileBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        viewProfileBtn.setBackground(Color.BLUE);
+        viewProfileBtn.setForeground(Color.WHITE);
+        viewProfileBtn.addActionListener(e -> {
+            JOptionPane.showMessageDialog(this,
+                    "Learner Profile\n\nName: " + learnerName + "\nGrade: " + grade,
+                    "Profile", JOptionPane.INFORMATION_MESSAGE);
+        });
+        profilePanel.add(Box.createRigidArea(new Dimension(0, 15)));
+        profilePanel.add(viewProfileBtn);
+
+        // Score Panel
+        scorePanel = new JPanel();
+        scorePanel.setLayout(new GridLayout(0, 1, 5, 5));
+        scorePanel.setBorder(BorderFactory.createTitledBorder("Progress"));
+
+        String[] subjects = { "English", "Accounting", "Science", "Mathematics", "History" };
+        for (String subj : subjects) {
+            JPanel subjectRow = new JPanel(new BorderLayout(5, 5));
+            JLabel subjLabel = new JLabel(subj);
+            subjLabel.setPreferredSize(new Dimension(90, 20));
+            JProgressBar bar = new JProgressBar(0, 100);
+            bar.setStringPainted(true);
+            bar.setValue(0);
+            bar.setPreferredSize(new Dimension(150, 20));
+            subjectRow.add(subjLabel, BorderLayout.WEST);
+            subjectRow.add(bar, BorderLayout.CENTER);
+            scorePanel.add(subjectRow);
+            progressBars.put(subj, bar);
+        }
+
+        sidebar.add(profilePanel);
+        sidebar.add(Box.createRigidArea(new Dimension(0, 20)));
+        sidebar.add(scorePanel);
+
+        add(sidebar, BorderLayout.WEST);
+
+        // ---------- TOP CATEGORY PANEL ----------
+        categoryPanel = new JPanel();
+        categoryPanel.setBorder(BorderFactory.createTitledBorder("Quiz Categories"));
+
+        for (String cat : subjects) {
+            JButton button = new JButton(cat);
+            button.setBackground(Color.BLUE);
+            button.setForeground(Color.WHITE);
+            button.addActionListener(e -> showQuizSelection(cat));
+            categoryPanel.add(button);
+        }
+        add(categoryPanel, BorderLayout.NORTH);
+
+        // ---------- QUIZ PANEL ---------- 
+        quizLayout = new CardLayout();
+        quizPanel = new JPanel(quizLayout);
+
+        JPanel emptyPanel = new JPanel();
+        emptyPanel.add(new JLabel("Select a subject above to start the quiz."));
+        quizPanel.add(emptyPanel, "EMPTY");
+
+        quizLayout.show(quizPanel, "EMPTY");
+        add(quizPanel, BorderLayout.CENTER);
+
+        setVisible(true);
+    }
+
+    private void initQuestions() {
+        // ================= ENGLISH =================
+        Map<Integer, String[][]> englishQuizzes = new HashMap<>();
+        englishQuizzes.put(1, new String[][] {
+                { "'Happy' is a synonym of?", "Sad", "Joyful", "Angry", "2" },
+                { "Which word is an antonym of 'Hot'?", "Warm", "Cold", "Heat", "2" },
+                { "Correct spelling?", "Accomodation", "Accommodation", "Acommodation", "2" },
+                { "Which is a noun?", "Run", "Table", "Quickly", "2" },
+                { "Select the verb:", "Blue", "Jump", "Strong", "2" } });
+
+        englishQuizzes.put(2, new String[][] {
+                { "Opposite of 'Light'?", "Dark", "Bright", "Dim", "1" },
+                { "Plural of 'Child'?", "Childs", "Children", "Childes", "2" },
+                { "Past tense of 'Go'?", "Goed", "Went", "Gone", "2" },
+                { "Which is an adjective?", "Fast", "Run", "Sing", "1" },
+                { "Choose synonym of 'Big'?", "Small", "Large", "Tiny", "2" } });
+
+        englishQuizzes.put(3, new String[][] {
+                { "What is the correct article for 'apple'?", "A", "An", "The", "2" },
+                { "Identify the pronoun: 'She runs fast.'", "Runs", "Fast", "She", "3" },
+                { "What is the opposite of 'Good'?", "Better", "Bad", "Worst", "2" },
+                { "Which is a preposition?", "On", "Eat", "Blue", "1" },
+                { "Past tense of 'Eat'?", "Eated", "Ate", "Eaten", "2" } });
+
+        englishQuizzes.put(4, new String[][] {
+                { "Identify the verb: 'Birds fly high.'", "Birds", "Fly", "High", "2" },
+                { "Choose the adverb: 'He runs quickly.'", "He", "Runs", "Quickly", "3" },
+                { "Which is a proper noun?", "City", "London", "Car", "2" },
+                { "Plural of 'Mouse'?", "Mouses", "Mices", "Mice", "3" },
+                { "Synonym of 'Small'?", "Tiny", "Huge", "Big", "1" } });
+
+        questions.put("English", englishQuizzes);
+
+        // ================= ACCOUNTING =================
+        Map<Integer, String[][]> accountingQuizzes = new HashMap<>();
+        accountingQuizzes.put(1, new String[][] {
+                { "Assets = Liabilities + ?", "Capital", "Profit", "Loss", "1" },
+                { "Which is an asset?", "Building", "Loan", "Wages", "1" },
+                { "Double-entry means every transaction has?", "One side", "Two sides", "No side", "2" },
+                { "Which is a liability?", "Cash", "Debtors", "Creditors", "3" },
+                { "Owner’s equity increases with?", "Expenses", "Capital", "Losses", "2" } });
+
+        accountingQuizzes.put(2, new String[][] {
+                { "Which is an expense?", "Salaries", "Building", "Furniture", "1" },
+                { "Profit = Income - ?", "Revenue", "Expenses", "Assets", "2" },
+                { "Which account is real?", "Cash", "Capital", "Salaries", "1" },
+                { "Which is income?", "Rent received", "Machinery", "Loan", "1" },
+                { "Bank overdraft is?", "Asset", "Liability", "Expense", "2" } });
+
+        accountingQuizzes.put(3, new String[][] {
+                { "What does a Trial Balance check?", "Profit", "Arithmetical accuracy", "Cash", "2" },
+                { "Which account shows net profit?", "Trading", "Balance Sheet", "Profit & Loss", "3" },
+                { "Depreciation is?", "Loss", "Expense", "Income", "2" },
+                { "Sales are recorded on which side of the Trial Balance?", "Debit", "Credit", "None", "2" },
+                { "Which is a current asset?", "Debtors", "Building", "Capital", "1" } });
+
+        accountingQuizzes.put(4, new String[][] {
+                { "Which principle: ‘Don’t record imaginary profit’?", "Realisation", "Conservatism", "Matching", "2" },
+                { "Which is a fixed asset?", "Cash", "Land", "Debtors", "2" },
+                { "Revenue expenditure means?", "Daily expenses", "Buying machinery", "Selling asset", "1" },
+                { "Which is a current liability?", "Bank Loan", "Outstanding Salaries", "Furniture", "2" },
+                { "Purchase Returns reduce?", "Purchases", "Sales", "Profit", "1" } });
+
+        questions.put("Accounting", accountingQuizzes);
+
+        // ================= SCIENCE =================
+        Map<Integer, String[][]> scienceQuizzes = new HashMap<>();
+        scienceQuizzes.put(1, new String[][] {
+                { "H2O is?", "Oxygen", "Water", "Hydrogen", "2" },
+                { "Earth revolves around?", "Moon", "Sun", "Mars", "2" },
+                { "Which is a mammal?", "Shark", "Whale", "Frog", "2" },
+                { "Energy unit?", "Newton", "Joule", "Watt", "2" },
+                { "Which is a planet?", "Sun", "Earth", "Moon", "2" } });
+
+        scienceQuizzes.put(2, new String[][] {
+                { "Photosynthesis needs?", "CO2 + Sunlight", "O2 + Water", "Heat only", "1" },
+                { "Which gas is 78% in air?", "Oxygen", "Nitrogen", "Carbon Dioxide", "2" },
+                { "SI unit of force?", "Newton", "Joule", "Watt", "1" },
+                { "Which is a renewable source?", "Coal", "Oil", "Wind", "3" },
+                { "Which organ pumps blood?", "Lungs", "Heart", "Kidney", "2" } });
+
+        scienceQuizzes.put(3, new String[][] {
+                { "Which vitamin from Sun?", "A", "C", "D", "3" },
+                { "Boiling point of water?", "100°C", "90°C", "80°C", "1" },
+                { "Which is not a planet?", "Venus", "Pluto", "Jupiter", "2" },
+                { "Human blood is?", "Blue", "Red", "Green", "2" },
+                { "Which metal is liquid at room temp?", "Iron", "Mercury", "Silver", "2" } });
+
+        scienceQuizzes.put(4, new String[][] {
+                { "Which is smallest unit of life?", "Cell", "Atom", "Tissue", "1" },
+                { "Ozone protects from?", "Rain", "UV rays", "Heat", "2" },
+                { "Water freezes at?", "0°C", "10°C", "100°C", "1" },
+                { "Which planet is Red Planet?", "Venus", "Mars", "Jupiter", "2" },
+                { "Human brain is part of?", "Circulatory", "Nervous", "Digestive", "2" } });
+
+        questions.put("Science", scienceQuizzes);
+
+        // ================= MATHEMATICS =================
+        Map<Integer, String[][]> mathQuizzes = new HashMap<>();
+        mathQuizzes.put(1, new String[][] {
+                { "5 + 7 = ?", "10", "12", "14", "2" },
+                { "Square root of 81?", "9", "8", "7", "1" },
+                { "10 × 5 = ?", "50", "15", "55", "1" },
+                { "100 ÷ 20 = ?", "10", "5", "20", "2" },
+                { "2^3 = ?", "6", "8", "9", "2" } });
+
+        mathQuizzes.put(2, new String[][] {
+                { "Solve: 15 - 7 = ?", "8", "9", "7", "1" },
+                { "Value of π (approx)?", "3.14", "2.17", "1.41", "1" },
+                { "Area of square side 4?", "12", "16", "20", "2" },
+                { "Perimeter of rectangle 4×6?", "20", "24", "26", "2" },
+                { "7 × 8 = ?", "54", "56", "64", "2" } });
+
+        mathQuizzes.put(3, new String[][] {
+                { "Derivative of x^2?", "2x", "x", "x^3", "1" },
+                { "Integral of 1 dx?", "x", "1", "0", "1" },
+                { "sin(90°) = ?", "0", "1", "0.5", "2" },
+                { "cos(0°) = ?", "0", "1", "0.5", "2" },
+                { "tan(45°) = ?", "0", "1", "∞", "2" } });
+
+        mathQuizzes.put(4, new String[][] {
+                { "Log10(100)?", "2", "10", "100", "1" },
+                { "Solve: 2x = 10", "x=2", "x=5", "x=10", "2" },
+                { "(a+b)^2 = ?", "a^2 + b^2", "a^2 + 2ab + b^2", "2a^2 + b^2", "2" },
+                { "Median of 2,4,6?", "4", "5", "6", "1" },
+                { "Mode of 3,3,6,7?", "6", "7", "3", "3" } });
+
+        questions.put("Mathematics", mathQuizzes);
+
+        // ================= HISTORY =================
+        Map<Integer, String[][]> historyQuizzes = new HashMap<>();
+        historyQuizzes.put(1, new String[][] {
+                { "Who discovered America?", "Columbus", "Newton", "Mandela", "1" },
+                { "World War II ended in?", "1940", "1945", "1950", "2" },
+                { "Who was first US president?", "Lincoln", "Washington", "Adams", "2" },
+                { "French Revolution year?", "1789", "1776", "1804", "1" },
+                { "Who freed South Africa?", "Mandela", "Tambo", "Biko", "1" } });
+
+        historyQuizzes.put(2, new String[][] {
+                { "Great Wall is in?", "India", "China", "Japan", "2" },
+                { "Who was Hitler?", "Scientist", "Leader of Germany", "Painter", "2" },
+                { "Cold War was between?", "USA & USSR", "USA & UK", "China & Japan", "1" },
+                { "Pyramids are in?", "Egypt", "Greece", "Mexico", "1" },
+                { "Who was Mahatma Gandhi?", "Scientist", "Freedom Fighter", "King", "2" } });
+
+        historyQuizzes.put(3, new String[][] {
+                { "Who was Julius Caesar?", "Roman Emperor", "Greek Philosopher", "French King", "1" },
+                { "Berlin Wall fell in?", "1989", "1979", "1991", "1" },
+                { "Industrial Revolution began in?", "USA", "UK", "France", "2" },
+                { "Who was Napoleon?", "French General", "Italian King", "German Leader", "1" },
+                { "Which year did WWI begin?", "1914", "1918", "1939", "1" } });
+
+        historyQuizzes.put(4, new String[][] {
+                { "First man on Moon?", "Yuri Gagarin", "Neil Armstrong", "Buzz Aldrin", "2" },
+                { "Nelson Mandela released in?", "1990", "1994", "1989", "1" },
+                { "Which empire built Colosseum?", "Greek", "Roman", "Byzantine", "2" },
+                { "Who was Karl Marx?", "Economist", "Philosopher", "Both", "3" },
+                { "World War I ended in?", "1918", "1914", "1920", "1" } });
+
+        questions.put("History", historyQuizzes);
+
+    }
+
+    // quiz timer
+    private JPanel createQuizPanel(String subject, int quizNumber) {
+        JPanel outerPanel = new JPanel(new BorderLayout());
+
+        // Timer
+        JLabel timerLabel = new JLabel("Time: 0s");
+        timerLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        outerPanel.add(timerLabel, BorderLayout.NORTH);
+
+        final int[] elapsed = { 0 };
+        Timer timer = new Timer(1000, e -> {
+            elapsed[0]++;
+            timerLabel.setText("Time: " + elapsed[0] + "s");
+        });
+        timer.start();
+
+        JPanel questionPanel = new JPanel();
+        questionPanel.setLayout(new BoxLayout(questionPanel, BoxLayout.Y_AXIS));
+        questionPanel.setBorder(BorderFactory.createEmptyBorder(10, 40, 10, 40));
+
+        ButtonGroup[] groups = new ButtonGroup[5];
+        JRadioButton[][] options = new JRadioButton[5][3];
+
+        String[][] subjectQuestions = questions.get(subject).get(quizNumber);
+
+        for (int i = 0; i < subjectQuestions.length; i++) {
+            JLabel qLabel = new JLabel("Q" + (i + 1) + ": " + subjectQuestions[i][0] +
+                    "  (Progress: " + (i + 1) + "/5)");
+            qLabel.setFont(new Font("Arial", Font.PLAIN, 14));
+            questionPanel.add(qLabel);
+
+            groups[i] = new ButtonGroup();
+            for (int j = 1; j <= 3; j++) {
+                options[i][j - 1] = new JRadioButton(subjectQuestions[i][j]);
+                groups[i].add(options[i][j - 1]);
+                questionPanel.add(options[i][j - 1]);
+            }
+            questionPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        }
+
+        JScrollPane scrollPane = new JScrollPane(questionPanel);
+
+        // Buttons
+        JButton backBtn = new JButton("Back to Categories");
+        backBtn.setBackground(Color.BLUE);
+        backBtn.setForeground(Color.WHITE);
+        backBtn.addActionListener(e -> {
+            timer.stop();
+            quizLayout.show(quizPanel, "EMPTY");
+        });
+
+        JButton cancelBtn = new JButton("Cancel Quiz");
+        cancelBtn.setBackground(Color.RED);
+        cancelBtn.setForeground(Color.WHITE);
+        cancelBtn.addActionListener(e -> {
+            int confirm = JOptionPane.showConfirmDialog(this,
+                    "Are you sure you want to cancel this quiz?",
+                    "Confirm Cancel", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                timer.stop();
+                quizLayout.show(quizPanel, subject + "_SELECTION");
+            }
+        });
+
+        JButton submit = new JButton("Submit");
+        submit.setBackground(Color.BLUE);
+        submit.setForeground(Color.WHITE);
+        submit.addActionListener(e -> {
+            timer.stop();
+            int score = 0;
+            StringBuilder feedback = new StringBuilder("<html><body>");
+            for (int i = 0; i < subjectQuestions.length; i++) {
+                int correctIndex = Integer.parseInt(subjectQuestions[i][4]) - 1;
+                if (options[i][correctIndex].isSelected()) {
+                    score++;
+                    feedback.append("Q").append(i + 1).append(": Correct!<br>");
+                } else {
+                    feedback.append("Q").append(i + 1).append(": Wrong. Correct Answer: ")
+                            .append(subjectQuestions[i][correctIndex]).append("<br>");
+                }
+            }
+            feedback.append("</body></html>");
+
+            // Update overall progress
+            scores.put(subject, scores.getOrDefault(subject, 0) + score);
+            attempts.put(subject, attempts.getOrDefault(subject, 0) + 5);
+            updateScores();
+
+            // Save score for each quiz
+            quizScores.computeIfAbsent(subject, k -> new HashMap<>()).put(quizNumber, score);
+
+            JOptionPane.showMessageDialog(this,
+                    "<html>" + subject + " Quiz " + quizNumber + " Completed!<br>" +
+                            "You scored: " + score + "/5 (" + (score * 20) + "%)<br>" +
+                            "Time taken: " + elapsed[0] + " seconds<br><br>" +
+                            feedback.toString() + "</html>",
+                    "Quiz Feedback", JOptionPane.INFORMATION_MESSAGE);
+
+            showQuizSelection(subject);
+        });
+
+        JPanel bottomPanel = new JPanel();
+        bottomPanel.add(backBtn);
+        bottomPanel.add(cancelBtn);
+        bottomPanel.add(submit);
+
+        outerPanel.add(scrollPane, BorderLayout.CENTER);
+        outerPanel.add(bottomPanel, BorderLayout.SOUTH);
+
+        return outerPanel;
+    }
+
+    private void showQuizSelection(String subject) {
+        JPanel quizSelectionPanel = new JPanel();
+        quizSelectionPanel.setLayout(new BoxLayout(quizSelectionPanel, BoxLayout.Y_AXIS));
+        quizSelectionPanel.add(new JLabel("Choose a quiz for " + subject + ":"));
+
+        for (int i = 1; i <= 4; i++) {
+            JButton quizBtn = new JButton("Quiz " + i);
+            quizBtn.setBackground(Color.BLUE);
+            quizBtn.setForeground(Color.WHITE);
+
+            if (quizScores.containsKey(subject) && quizScores.get(subject).containsKey(i)) {
+                int s = quizScores.get(subject).get(i);
+                quizBtn.setText("Quiz " + i + " (Score: " + s + "/5)");
+            }
+
+            final int quizNumber = i;
+            quizBtn.addActionListener(e -> {
+                JPanel newQuizPanel = createQuizPanel(subject, quizNumber);
+                quizPanel.add(newQuizPanel, subject + quizNumber);
+                quizLayout.show(quizPanel, subject + quizNumber);
+            });
+            quizSelectionPanel.add(quizBtn);
+            quizSelectionPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        }
+
+        quizPanel.add(quizSelectionPanel, subject + "_SELECTION");
+        quizLayout.show(quizPanel, subject + "_SELECTION");
+    }
+
+    private void updateScores() {
+        for (String subj : progressBars.keySet()) {
+            int score = scores.getOrDefault(subj, 0);
+            int attempt = attempts.getOrDefault(subj, 0);
+            double avg = attempt > 0 ? (score * 100.0 / attempt) : 0;
+
+            JProgressBar bar = progressBars.get(subj);
+            bar.setValue((int) avg);
+            bar.setString(String.format("%.1f%%", avg));
+
+            if (avg < 40) {
+                bar.setForeground(Color.RED);
+            } else if (avg < 50) {
+                bar.setForeground(Color.YELLOW);
+            } else if (avg < 60) {
+                bar.setForeground(Color.ORANGE);
+            } else {
+                bar.setForeground(Color.GREEN);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(TutoringApp::new);
+    }
+}
